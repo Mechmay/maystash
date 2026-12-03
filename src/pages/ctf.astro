@@ -62,11 +62,19 @@ const levels = LEVELS.map((l) => ({ n: l.n, name: l.name, blurb: l.blurb, defenc
 
         <form class="claim" data-claim={l.n}>
           <label class="sr-only" for={`f${l.n}`}>Flag for level {l.n}</label>
-          <input id={`f${l.n}`} name="flag" placeholder="maystash{…}" autocomplete="off" />
+          <input
+            id={`f${l.n}`}
+            class="flag"
+            name="flag"
+            placeholder="Paste the flag here"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
           <input
             class="handle"
             name="handle"
-            placeholder="your name (optional)"
+            placeholder="name (optional)"
             maxlength="60"
             autocomplete="off"
           />
@@ -167,9 +175,12 @@ const levels = LEVELS.map((l) => ({ n: l.n, name: l.name, blurb: l.blurb, defenc
     padding: 0.45rem 0.6rem;
     font-family: var(--font-mono);
     font-size: 0.78rem;
-    min-width: 14rem;
+    min-width: 0;
   }
-  .claim .handle { min-width: 10rem; }
+  /* The flag box is the point of this row, so it takes the space; the
+     optional name stays small beside the button. */
+  .claim .flag { flex: 3 1 18rem; border-color: var(--acid); }
+  .claim .handle { flex: 1 1 8rem; max-width: 12rem; }
   button {
     background: var(--acid);
     color: #0c0c0e;
@@ -197,7 +208,11 @@ const levels = LEVELS.map((l) => ({ n: l.n, name: l.name, blurb: l.blurb, defenc
   @media (max-width: 640px) {
     .page-head { padding-top: 6rem; }
     .talk { flex-direction: column; align-items: stretch; }
-    .claim input { min-width: 0; flex: 1; }
+    /* Flag box gets its own full-width row; name + CLAIM share the next. 1rem
+       text also stops iOS zooming the page when the box is tapped. */
+    .claim input { font-size: 1rem; }
+    .claim .flag { flex: 1 1 100%; }
+    .claim .handle { flex: 1 1 0; max-width: none; }
   }
 </style>
 

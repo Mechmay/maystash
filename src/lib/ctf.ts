@@ -122,8 +122,10 @@ export const flagFor = (n: number): string | undefined => env(`CTF_FLAG_${n}`);
  * the puzzle is talking the guard round, not transcription.
  */
 export function flagMatches(submitted: string, actual: string): boolean {
+  // Leaks arrive inside JSON, quotes or a sentence, and players paste the lot.
+  // If a maystash{…} is anywhere in what they pasted, judge only that part.
   const norm = (s: string) =>
-    s
+    (s.match(/maystash\s*\{[^}]*\}?/i)?.[0] ?? s)
       .trim()
       .toLowerCase()
       .replace(/^maystash\s*\{?|\}$/g, '')  // wrapper optional

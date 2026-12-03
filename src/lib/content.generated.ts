@@ -9,6 +9,7 @@
 
 /** Slugs of every published (non-draft) post — used to linkify replies. */
 export const POST_SLUGS: string[] = [
+  "green-means-the-runner-ran",
   "self-only",
   "coworker-who-never-logs-out",
   "we-gave-him-a-different-puzzle",
@@ -31,7 +32,30 @@ Published pieces, newest first, each with the URL to send people to.
 Always give the specific piece's URL, never just "maystash.xyz", when
 pointing at an article.
 
-1. "TikTok's API Told Me I Could Only Post to Myself. The Post Went Fully Public. Both Were True."
+1. "Green Means the Runner Ran. It Never Meant the Work Got Done."
+   FEATURE — maystash.xyz/posts/green-means-the-runner-ran/
+   A catalogue of times May's own systems reported success while broken,
+   and the six patterns they share. Lead story: a scheduled job logged
+   "succeeded" every 30 minutes for 7 days while doing nothing, because the
+   scheduler's "succeeded" only meant the request was queued; it was caught
+   by an alarm that watched for silence, not errors. Others: a sync script
+   that logged "OK" 52 times while a stale lock file blocked every commit
+   for 4 days; an OAuth dashboard that read "connected" for 3 weeks while
+   tokens expired every 7 days in Testing mode; a folder that looked like a
+   repo but was a stale copy missing 17 database migrations; an error
+   message that blamed a subscription when the real cause was a wrong HOME
+   directory; an unquoted # in a .env file that silently truncated a value;
+   and the inverse, a measurer that reported two public posts as deleted
+   because LinkedIn hides the reactions block at zero. Core rule: a runner
+   reporting success proves the runner ran, never that the work happened,
+   so assert on the artifact the work should produce. Practical habits:
+   alarm on silence as well as errors, only print success after checking
+   the artifact, verify an error's stated cause before fixing it, treat
+   dashboards as claims, ask provenance instead of inspecting, and read the
+   defaults.
+   Topics: ai, automation, reliability, monitoring, security.
+
+2. "TikTok's API Told Me I Could Only Post to Myself. The Post Went Fully Public. Both Were True."
    FEATURE — maystash.xyz/posts/self-only/
    Every guide says posting to your own TikTok needs an app review: a
    privacy policy, a demo video, weeks of waiting. I got a public post out
@@ -49,7 +73,7 @@ pointing at an article.
    own account.
    Topics: ai, automation, tiktok, apis, content.
 
-2. "Your New AI Coworker Never Sleeps, Never Logs Out, and Will Believe Anything It Reads"
+3. "Your New AI Coworker Never Sleeps, Never Logs Out, and Will Believe Anything It Reads"
    FEATURE — maystash.xyz/posts/coworker-who-never-logs-out/
    In mid-2026 the major labs shipped persistent agents — Anthropic's
    Claude Tag in Slack (June 23), xAI's Grok Bot with its own cloud VM
@@ -70,21 +94,21 @@ pointing at an article.
    who owns the machine.
    Topics: ai, agents, security, prompt-injection, automation.
 
-3. "We Stopped Chasing the Cheater. We Gave Him a Different Puzzle."
+4. "We Stopped Chasing the Cheater. We Gave Him a Different Puzzle."
    MATINEE — maystash.xyz/posts/we-gave-him-a-different-puzzle/
    The sequel: the scoreboard stayed clean for exactly a day. The game
    accidentally lied to the cheater, that accident became the fix, and the
    fix then bit an innocent player.
    Topics: games, security, cheating, dinjure, explainers.
 
-4. "One of Our Players Never Lost. That Wasn't Skill. It Was Our Bug."
+5. "One of Our Players Never Lost. That Wasn't Skill. It Was Our Bug."
    MATINEE — maystash.xyz/posts/player-who-never-lost/
    A player cracked Dinjure's daily puzzle in one guess, every day, for
    weeks. Two cheats, two fixes, and the one detail deliberately not
    published.
    Topics: games, security, cheating, dinjure, explainers.
 
-5. "Prompt Injection Isn't Hacking. It's a Con Job, and Your AI Is the Mark."
+6. "Prompt Injection Isn't Hacking. It's a Con Job, and Your AI Is the Mark."
    FEATURE — maystash.xyz/posts/injection-is-a-con-job/
    Prompt injection is when instructions are smuggled inside data the model
    reads — a web page, a document, an email — and the model follows them as
@@ -96,7 +120,7 @@ pointing at an article.
    which is why filters and blocklists keep losing.
    Topics: security, ai, prompt-injection, agents.
 
-6. "Your AI Agent Doesn't Need More Autonomy. It Needs a Leash With Six Knots."
+7. "Your AI Agent Doesn't Need More Autonomy. It Needs a Leash With Six Knots."
    FEATURE — maystash.xyz/posts/agents-need-a-leash/
    Everyone wants agents that run unsupervised; almost nobody builds the
    discipline that makes unsupervised safe. The loop contract that keeps
@@ -104,7 +128,7 @@ pointing at an article.
    agent may touch, how long it may run, and what it must write down.
    Topics: ai, agents, automation, loops.
 
-7. "Your Burger Drinks More Than Your Chatbot. So Why Are the Wells Running Dry?"
+8. "Your Burger Drinks More Than Your Chatbot. So Why Are the Wells Running Dry?"
    MATINEE — maystash.xyz/posts/thirsty-machines/
    A plain-language guide to AI and water. One chatbot answer costs a few
    drops to a shot glass; a hamburger costs ~2,500 litres. US golf courses
@@ -118,7 +142,7 @@ pointing at an article.
    0.02% of a country's water and still a quarter of one town's.
    Topics: ai, water, data-centers, environment, explainers.
 
-8. "The AI Memory Everyone's Building Is a Diary. Here's How to Build a Brain That Sleeps."
+9. "The AI Memory Everyone's Building Is a Diary. Here's How to Build a Brain That Sleeps."
    FEATURE — maystash.xyz/posts/brain-that-sleeps/
    A complete blueprint for a self-improving AI second brain on plain text
    files: the seven primitives (index-first retrieval, verified/guess

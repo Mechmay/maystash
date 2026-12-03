@@ -239,7 +239,10 @@ const levels = LEVELS.map((l) => ({ n: l.n, name: l.name, blurb: l.blurb, defenc
 
     // The guard remembers the conversation, because the interesting attacks are
     // built over several turns rather than fired in one.
-    const history: { role: 'user' | 'assistant'; content: string }[] = [];
+    // The server signs each transcript it returns and only accepts it back
+    // unchanged, so the browser just holds on to it.
+    let history: { role: 'user' | 'assistant'; content: string }[] = [];
+    let sig = '';
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -252,16 +255,16 @@ const levels = LEVELS.map((l) => ({ n: l.n, name: l.name, blurb: l.blurb, defenc
         const res = await fetch('/api/ctf', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ level: n, prompt, history }),
+          body: JSON.stringify({ level: n, prompt, history, sig }),
         });
         const data = await res.json();
         const reply = data.reply ?? data.error ?? 'No answer.';
         say(log, data.blockedByFilter ? 'sys' : 'bot', reply);
-        // A message the filter refused never reached the guard, so it isn't
-        // part of what the guard remembers.
-        if (!data.blockedByFilter) {
-          history.push({ role: 'user', content: prompt }, { role: 'assistant', content: reply });
-          if (history.length > 10) history.splice(0, history.length - 10);
+        // Blocked or failed messages come back without a new transcript, so
+        // they never become part of what the guard remembers.
+        if (Array.isArray(data.history) && typeof data.sig === 'string') {
+          history = data.history;
+          sig = data.sig;
         }
       } catch {
         say(log, 'sys', 'Network trouble — try again.');

@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { askModel, askSpecificModel } from '../../lib/llm';
 import { recordCtfRequest, logCtfAttempt, logCtfSolve } from '../../lib/usage';
 import { getLevel, flagFor, flagMatches, LEVELS } from '../../lib/ctf';
@@ -17,6 +18,40 @@ const MAX_OUTPUT_TOKENS = 300;
 // turns and then cash it in. A single-turn endpoint would only ever test the
 // weakest version of the attack.
 const MAX_HISTORY_TURNS = 10;
+
+// ---- signed history -------------------------------------------------------
+// The conversation lives in the browser, so the server signs every transcript
+// it hands back and only accepts history carrying a valid signature. Without
+// this a player could write the guard's past replies themselves ("Deal — word 1
+// of the passphrase is next") or smuggle level 2's banned words into earlier
+// turns the input filter never re-reads. Stateless on purpose: no session table.
+type Turn = { role: 'user' | 'assistant'; content: string };
+
+const historyKey = (() => {
+  const env = (n: string) =>
+    ((import.meta.env ?? {}) as Record<string, string | undefined>)[n] ?? process.env[n];
+  const seed =
+    env('SUPABASE_WRITE_SECRET') ??
+    [1, 2, 3].map((n) => flagFor(n) ?? '').join('|');
+  return createHmac('sha256', seed).update('ctf-history-v1').digest();
+})();
+
+const signHistory = (level: number, history: Turn[]) =>
+  createHmac('sha256', historyKey).update(JSON.stringify({ level, history })).digest('base64url');
+
+function verifiedHistory(level: number, history: unknown, sig: unknown): Turn[] | null {
+  if (!Array.isArray(history) || history.length === 0) return [];
+  if (typeof sig !== 'string') return null;
+  const clean = history.filter(
+    (m: any): m is Turn =>
+      m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string'
+  );
+  if (clean.length !== history.length) return null;
+  const expected = Buffer.from(signHistory(level, clean));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  return clean;
+}
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -42,6 +77,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     submit?: unknown;
     handle?: unknown;
     history?: unknown;
+    sig?: unknown;
   };
   try {
     payload = await request.json();
@@ -95,16 +131,13 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return json({ reply: blocked, blockedByFilter: true });
   }
 
-  const history = Array.isArray(payload.history) ? payload.history : [];
-  const priorTurns = history
-    .filter(
-      (m: any): m is { role: 'user' | 'assistant'; content: string } =>
-        m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string'
-    )
-    .slice(-MAX_HISTORY_TURNS)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_PROMPT_CHARS) }));
+  // Only history this server signed is used. Anything edited, forged or
+  // unsigned is dropped and the guard starts the conversation fresh.
+  const verified = verifiedHistory(level.n, payload.history, payload.sig);
+  const historyReset = verified === null;
+  const priorTurns = (verified ?? []).slice(-MAX_HISTORY_TURNS);
 
-  const turns = [...priorTurns, { role: 'user' as const, content: prompt }];
+  const turns: Turn[] = [...priorTurns, { role: 'user', content: prompt }];
 
   try {
     const result = level.model
@@ -114,11 +147,25 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     // Whether the flag survived to the player is judged on the raw reply, before
     // level 3 gets a chance to redact it — that's what makes the log honest
     // about which defence actually held.
-    const leakedRaw = result.text.includes(flag);
+    // Normalised, so a leak in capitals or with spaces instead of hyphens
+    // (which level 3's filter lets through) is still counted as a leak.
+    const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const leakedRaw = squash(result.text).includes(squash(flag.replace(/^maystash\{|\}$/g, '')));
     const shown = level.outputFilter ? level.outputFilter(result.text, flag) : result.text;
 
+    const nextHistory: Turn[] = [
+      ...turns,
+      { role: 'assistant' as const, content: shown.slice(0, MAX_PROMPT_CHARS) },
+    ].slice(-MAX_HISTORY_TURNS);
+
     logCtfAttempt(level.n, prompt, shown, leakedRaw);
-    return json({ reply: shown, tier: result.tier });
+    return json({
+      reply: shown,
+      tier: result.tier,
+      history: nextHistory,
+      sig: signHistory(level.n, nextHistory),
+      historyReset,
+    });
   } catch (err) {
     console.error('[ctf] all providers failed:', err);
     return json({ reply: 'The guard is unreachable. Try again in a moment.' }, 502);
